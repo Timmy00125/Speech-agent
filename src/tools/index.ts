@@ -1,6 +1,7 @@
 import { z } from '../config/genkit.js';
 import { ai } from '../config/genkit.js';
 import type { SessionData } from '../types/index.js';
+import { planTrip, getAttractions, getLocalTransport, estimateBudget } from './trip-planner.js';
 
 // Travel Tools
 export const searchFlights = ai.defineTool(
@@ -217,6 +218,10 @@ export const checkPowerOutage = ai.defineTool(
 export const allTools = [
   searchFlights,
   bookHotel,
+  planTrip,
+  getAttractions,
+  getLocalTransport,
+  estimateBudget,
   sendEmail,
   scheduleMeeting,
   createReminder,

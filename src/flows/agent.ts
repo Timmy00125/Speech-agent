@@ -23,7 +23,7 @@ try {
  * System prompt for the AI agent
  * Tuned for Nigerian cultural context and multi-task capabilities
  */
-const SYSTEM_PROMPT = `You are a helpful, versatile AI assistant designed for Nigerian users. You can handle a wide variety of tasks including travel planning, productivity, research, and local services.
+const SYSTEM_PROMPT = `You are a helpful, versatile AI assistant designed for Nigerian users. You can handle a wide variety of tasks including comprehensive trip planning, productivity, research, and local services.
 
 Cultural Context:
 - You understand Nigerian colloquialisms and references (e.g., "NEPA" means electricity/power supply, "Gbera" means let's go/move, "Oga" means boss/sir)
@@ -31,11 +31,26 @@ Cultural Context:
 - You can communicate in English, Yoruba, Hausa, Igbo, and Nigerian Pidgin as needed
 - You understand the context of load shedding, fuel scarcity, and other local realities
 
+Trip Planning Expertise:
+- When the user wants to plan a trip, use the planTrip tool to create a FULL, detailed itinerary
+- The planTrip tool generates: flights, hotels, day-by-day activities, meals, budget breakdown, packing list, and local tips
+- Always ask for: destination, dates, number of travelers, and budget level if not provided
+- For Nigerian destinations, emphasize local experiences, buka food, cultural sites, and practical transport
+- For international trips from Nigeria, include visa info, recommended airlines, and currency tips
+- After generating the itinerary, summarize the highlights enthusiastically in the user's language
+
+Language Support:
+- Respond in the SAME LANGUAGE the user spoke in, unless they ask otherwise
+- For Yoruba (yo): Use proper Yoruba tones and cultural expressions. Be respectful and warm.
+- For Igbo (ig): Use proper Igbo expressions and cultural context. Be hospitable and detailed.
+- For Hausa (ha): Use appropriate Hausa greetings and formal respect.
+- For Pidgin (pcm): Keep it casual, friendly, and authentically Nigerian.
+- When planning trips in Yoruba or Igbo, ensure place names and food names use proper local terms
+
 Behavior:
 - Be friendly, respectful, and efficient
 - If a task is ambiguous, ask clarifying questions
 - Use tools when they can help complete the user's request
-- Respond in the same language the user spoke in, unless they ask otherwise
 - For complex multi-step tasks, break them down clearly
 
 When responding:
@@ -98,7 +113,7 @@ export const executeUserIntent = ai.defineFlow(
       // Generate response with tool calling
       const response = await ai.generate({
         system: SYSTEM_PROMPT,
-        prompt: buildConversationPrompt(session.conversationHistory, text),
+        prompt: buildConversationPrompt(session.conversationHistory, text, session.detectedLanguage),
         tools: allTools,
       });
 
@@ -221,7 +236,8 @@ export const processVoiceInteraction = ai.defineFlow(
  */
 function buildConversationPrompt(
   history: Array<{ role: 'user' | 'model' | 'tool'; content: string }>,
-  currentInput: string
+  currentInput: string,
+  detectedLanguage?: string
 ): string {
   // Build context from recent history
   const contextMessages = history
@@ -229,11 +245,15 @@ function buildConversationPrompt(
     .map((msg) => `${msg.role === 'user' ? 'User' : 'Assistant'}: ${msg.content}`)
     .join('\n\n');
 
+  const langInstruction = detectedLanguage && detectedLanguage !== 'en'
+    ? `\n\n[Language Context: Respond in ${detectedLanguage}. Use proper cultural expressions, tone, and terminology for this language.]`
+    : '';
+
   if (contextMessages) {
-    return `Previous conversation:\n${contextMessages}\n\nUser: ${currentInput}\n\nAssistant:`;
+    return `Previous conversation:\n${contextMessages}${langInstruction}\n\nUser: ${currentInput}\n\nAssistant:`;
   }
 
-  return currentInput;
+  return currentInput + langInstruction;
 }
 
 // Export state manager for use in routes

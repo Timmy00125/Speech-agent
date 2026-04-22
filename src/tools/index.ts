@@ -3,6 +3,8 @@ import { ai } from '../config/genkit.js';
 import type { SessionData } from '../types/index.js';
 import { planTrip, getAttractions, getLocalTransport, estimateBudget } from './trip-planner.js';
 
+export { planTrip } from './trip-planner.js';
+
 // Travel Tools
 export const searchFlights = ai.defineTool(
   {

@@ -20,6 +20,23 @@ export const VoiceResponseSchema = z.object({
 
 export type VoiceResponse = z.infer<typeof VoiceResponseSchema>;
 
+export const TTSRequestSchema = z.object({
+  text: z.string().min(1).max(5000),
+  language: z.string().default('en'),
+  voiceId: z.string().optional(),
+});
+
+export type TTSRequest = z.infer<typeof TTSRequestSchema>;
+
+export const TTSResponseSchema = z.object({
+  audioBase64: z.string(),
+  mimeType: z.string().default('audio/mp3'),
+  text: z.string(),
+  language: z.string(),
+});
+
+export type TTSResponse = z.infer<typeof TTSResponseSchema>;
+
 export const TaskSchema = z.object({
   id: z.string(),
   userId: z.string(),

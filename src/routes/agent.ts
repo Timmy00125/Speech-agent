@@ -1,6 +1,7 @@
 import express, { Router, Request, Response } from 'express';
 import { processVoiceInteraction, stateManager, executeUserIntent } from '../flows/agent.js';
-import { VoiceRequestSchema } from '../types/index.js';
+import { VoiceRequestSchema, TTSRequestSchema } from '../types/index.js';
+import { createAudioProvider } from '../audio/index.js';
 import { v4 as uuidv4 } from 'uuid';
 
 const router: Router = express.Router();
@@ -66,6 +67,41 @@ router.post('/text', async (req: Request, res: Response) => {
     console.error('Text endpoint error:', error);
     res.status(500).json({
       error: 'Internal server error processing text request',
+    });
+  }
+});
+
+/**
+ * POST /api/agent/tts
+ * Dedicated Text-to-Speech endpoint.
+ * Converts text to audio without agent interaction.
+ */
+router.post('/tts', async (req: Request, res: Response) => {
+  try {
+    const parseResult = TTSRequestSchema.safeParse(req.body);
+    if (!parseResult.success) {
+      res.status(400).json({
+        error: 'Invalid request body',
+        details: parseResult.error.format(),
+      });
+      return;
+    }
+
+    const { text, language, voiceId } = parseResult.data;
+    const provider = createAudioProvider();
+
+    const result = await provider.synthesize(text, language, voiceId);
+
+    res.json({
+      audioBase64: result.audioBase64,
+      mimeType: result.mimeType,
+      text,
+      language,
+    });
+  } catch (error) {
+    console.error('TTS endpoint error:', error);
+    res.status(500).json({
+      error: 'Internal server error generating speech',
     });
   }
 });

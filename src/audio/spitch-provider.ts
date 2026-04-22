@@ -1,72 +1,88 @@
 import { IAudioProvider } from '../types/index.js';
 import { config } from '../config/index.js';
+import Spitch from 'spitch';
+import { GenkitAudioProvider } from './genkit-provider.js';
 
 /**
- * Spitch Audio Provider (Future Integration)
- * 
- * This provider integrates with Spitch.app for high-quality
- * Text-to-Speech (TTS) and Speech-to-Text (STT) in Nigerian languages.
- * 
- * Supported languages: English, Yoruba, Hausa, Igbo, Nigerian Pidgin
- * 
+ * Spitch Audio Provider
+ *
+ * Integrates with Spitch.app for high-quality Text-to-Speech (TTS) and
+ * Speech-to-Text (STT) in Nigerian and African languages.
+ *
+ * Uses the official Spitch Node SDK (npm: spitch).
+ *
+ * Supported languages: English (en), Yoruba (yo), Hausa (ha), Igbo (ig),
+ * Nigerian Pidgin (pcm), Amharic (am)
+ *
  * To enable, set AUDIO_PROVIDER=spitch and provide SPITCH_API_KEY.
+ *
+ * API Docs: https://docs.spitch.app/
  */
 export class SpitchAudioProvider implements IAudioProvider {
   name = 'spitch';
-  private baseUrl: string;
-  private apiKey: string;
+  private client: Spitch;
+
+  /**
+   * Default voice mapping per language code.
+   * See https://docs.spitch.app/concepts/voices for the full catalog.
+   */
+  private static readonly DEFAULT_VOICES: Record<string, string> = {
+    en: 'lina',      // English — Help Centers
+    yo: 'femi',      // Yoruba — Commercials
+    ha: 'amina',     // Hausa — Customer Support
+    ig: 'ngozi',     // Igbo — Virtual Assistants
+    pcm: 'justice',  // Nigerian Pidgin — Community Radio
+    am: 'hana',      // Amharic — Meditation, Calm
+  };
 
   constructor() {
-    this.baseUrl = config.spitchBaseUrl;
-    this.apiKey = config.spitchApiKey;
-  }
-
-  private async fetchSpitch(endpoint: string, body: Record<string, unknown>): Promise<Response> {
-    const response = await fetch(`${this.baseUrl}${endpoint}`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${this.apiKey}`,
-      },
-      body: JSON.stringify(body),
+    this.client = new Spitch({
+      apiKey: config.spitchApiKey,
+      baseURL: config.spitchBaseUrl,
     });
 
-    if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(`Spitch API error (${response.status}): ${errorText}`);
-    }
-
-    return response;
-  }
-
-  async transcribe(audioBase64: string, mimeType: string, language?: string): Promise<string> {
-    try {
-      const response = await this.fetchSpitch('/v1/stt', {
-        audio: audioBase64,
-        mime_type: mimeType,
-        language: language || 'auto',
-      });
-
-      const data = await response.json() as { text?: string };
-      return data.text || '';
-    } catch (error) {
-      console.error('Spitch transcription error:', error);
-      throw new Error('Failed to transcribe audio using Spitch provider');
+    if (!config.spitchApiKey) {
+      console.warn('WARNING: SPITCH_API_KEY is not set. Spitch provider will fail.');
     }
   }
 
-  async synthesize(text: string, language?: string, voiceId?: string): Promise<{ audioBase64: string; mimeType: string }> {
+  /**
+   * Select a default voice for the given language.
+   */
+  private resolveVoice(language?: string, voiceId?: string): string {
+    if (voiceId) return voiceId;
+    const code = (language || 'en').toLowerCase();
+    return SpitchAudioProvider.DEFAULT_VOICES[code] || 'lina';
+  }
+
+  /**
+   * Text-to-Speech (TTS)
+   * POST /v1/speech
+   * Returns binary audio data (Response) which we convert to base64.
+   */
+  async synthesize(
+    text: string,
+    language?: string,
+    voiceId?: string
+  ): Promise<{ audioBase64: string; mimeType: string }> {
     try {
-      const response = await this.fetchSpitch('/v1/tts', {
+      const voice = this.resolveVoice(language, voiceId);
+      const format = 'mp3';
+      const lang = (language || 'en').toLowerCase() as 'yo' | 'en' | 'ha' | 'ig' | 'am' | 'pcm';
+
+      const response = await this.client.speech.generate({
+        language: lang,
         text,
-        language: language || 'en',
-        voice_id: voiceId || 'default',
+        voice: voice as any, // cast for voices newer than SDK types
+        format,
       });
 
-      const data = await response.json() as { audio?: string; mime_type?: string };
+      const arrayBuffer = await response.arrayBuffer();
+      const audioBase64 = Buffer.from(arrayBuffer).toString('base64');
+
       return {
-        audioBase64: data.audio || '',
-        mimeType: data.mime_type || 'audio/mp3',
+        audioBase64,
+        mimeType: `audio/${format}`,
       };
     } catch (error) {
       console.error('Spitch synthesis error:', error);
@@ -74,18 +90,38 @@ export class SpitchAudioProvider implements IAudioProvider {
     }
   }
 
-  async detectLanguage(audioBase64: string, mimeType: string): Promise<string> {
-    try {
-      const response = await this.fetchSpitch('/v1/detect-language', {
-        audio: audioBase64,
-        mime_type: mimeType,
-      });
+  /**
+   * Speech-to-Text (STT)
+   * POST /v1/transcriptions
+   * Sends multipart/form-data with the audio file.
+   */
+  async transcribe(
+    audioBase64: string,
+    mimeType: string,
+    language?: string
+  ): Promise<string> {
+    const lang = (language || 'en').toLowerCase() as 'yo' | 'en' | 'ha' | 'ig' | 'am' | 'pcm';
 
-      const data = await response.json() as { language_code?: string };
-      return data.language_code || 'en';
+    try {
+      const buffer = Buffer.from(audioBase64, 'base64');
+      const file = new File([buffer], 'audio.webm', { type: mimeType });
+
+      const params: any = {
+        language: lang,
+        content: file,
+      };
+      if (lang === 'en') {
+        params.model = 'mansa_v1';
+      }
+
+      const result = await this.client.speech.transcribe(params);
+      return result.text;
     } catch (error) {
-      console.error('Spitch language detection error:', error);
-      return 'en';
+      console.warn(`Spitch STT failed for language "${lang}", falling back to Genkit STT.`, error);
+
+      // Fallback to Genkit for languages Spitch STT doesn't handle well (e.g., Pidgin)
+      const fallback = new GenkitAudioProvider();
+      return fallback.transcribe(audioBase64, mimeType, language);
     }
   }
 }

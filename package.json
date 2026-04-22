@@ -1,0 +1,41 @@
+{
+  "name": "voice-ai-agent-backend",
+  "version": "1.0.0",
+  "description": "Multi-Task Voice-Controlled AI Agent Backend",
+  "main": "dist/index.js",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/index.js",
+    "genkit:dev": "genkit start -- tsx src/index.ts"
+  },
+  "keywords": ["ai", "voice", "agent", "genkit", "gemini"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "genkit": "^1.0.0",
+    "@genkit-ai/google-genai": "^1.0.0",
+    "express": "^4.21.0",
+    "ws": "^8.18.0",
+    "ioredis": "^5.4.1",
+    "uuid": "^10.0.0",
+    "dotenv": "^16.4.5",
+    "cors": "^2.8.5",
+    "helmet": "^8.0.0",
+    "morgan": "^1.10.0",
+    "express-rate-limit": "^7.4.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/ws": "^8.5.12",
+    "@types/uuid": "^10.0.0",
+    "@types/cors": "^2.8.17",
+    "@types/morgan": "^1.9.9",
+    "@types/node": "^22.7.4",
+    "typescript": "^5.6.2",
+    "tsx": "^4.19.1",
+    "genkit-cli": "^1.0.0"
+  }
+}

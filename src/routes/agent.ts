@@ -44,11 +44,12 @@ router.post('/voice', async (req: Request, res: Response) => {
 /**
  * POST /api/agent/text
  * Text-only endpoint for testing and fallback.
- * Bypasses STT/TTS and goes directly to the agent.
+ * Bypasses STT and goes directly to the agent.
+ * Optionally synthesizes the response to audio (TTS) when generateAudio is true.
  */
 router.post('/text', async (req: Request, res: Response) => {
   try {
-    const { text, sessionId, userId, detectedLanguage } = req.body;
+    const { text, sessionId, userId, detectedLanguage, generateAudio } = req.body;
 
     if (!text || typeof text !== 'string') {
       res.status(400).json({ error: 'Text input is required' });
@@ -62,7 +63,31 @@ router.post('/text', async (req: Request, res: Response) => {
       detectedLanguage: detectedLanguage || 'en',
     });
 
-    res.json(result);
+    const responsePayload: {
+      text: string;
+      sessionId: string;
+      status: 'completed' | 'awaiting_input' | 'error';
+      audioBase64?: string;
+      mimeType?: string;
+    } = {
+      text: result.text,
+      sessionId: result.sessionId,
+      status: result.status,
+    };
+
+    if (generateAudio) {
+      try {
+        const provider = createAudioProvider();
+        const audioResult = await provider.synthesize(result.text, detectedLanguage || 'en');
+        responsePayload.audioBase64 = audioResult.audioBase64;
+        responsePayload.mimeType = audioResult.mimeType;
+      } catch (audioError) {
+        console.error('TTS synthesis error in text endpoint:', audioError);
+        // Continue without audio if synthesis fails
+      }
+    }
+
+    res.json(responsePayload);
   } catch (error) {
     console.error('Text endpoint error:', error);
     res.status(500).json({

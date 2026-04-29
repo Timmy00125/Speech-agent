@@ -9,6 +9,13 @@ interface Message {
   audioUrl?: string;
 }
 
+interface AudioState {
+  url: string;
+  playing: boolean;
+  currentTime: number;
+  duration: number;
+}
+
 function base64ToAudioUrl(base64: string, mimeType: string): string {
   const byteChars = atob(base64);
   const byteNums = new Array(byteChars.length);
@@ -20,6 +27,13 @@ function base64ToAudioUrl(base64: string, mimeType: string): string {
   return URL.createObjectURL(blob);
 }
 
+function formatTime(seconds: number): string {
+  if (!isFinite(seconds) || seconds < 0) return '0:00';
+  const m = Math.floor(seconds / 60);
+  const s = Math.floor(seconds % 60);
+  return `${m}:${s.toString().padStart(2, '0')}`;
+}
+
 export default function Chat() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
@@ -27,10 +41,12 @@ export default function Chat() {
   const [loading, setLoading] = useState(false);
   const [recording, setRecording] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [audioState, setAudioState] = useState<AudioState | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const animFrameRef = useRef<number>(0);
 
   const scrollToBottom = useCallback(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -40,6 +56,16 @@ export default function Chat() {
     scrollToBottom();
   }, [messages, scrollToBottom]);
 
+  useEffect(() => {
+    return () => {
+      if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current.src = '';
+      }
+    };
+  }, []);
+
   const appendMessage = (role: 'user' | 'model', content: string, audioUrl?: string) => {
     setMessages((prev) => [
       ...prev,
@@ -47,16 +73,61 @@ export default function Chat() {
     ]);
   };
 
-  const playAudio = (url: string) => {
+  const updateProgress = useCallback(() => {
+    if (!audioRef.current) return;
+    setAudioState((prev) =>
+      prev
+        ? { ...prev, currentTime: audioRef.current!.currentTime, duration: audioRef.current!.duration || 0 }
+        : prev,
+    );
+    if (audioRef.current && !audioRef.current.paused) {
+      animFrameRef.current = requestAnimationFrame(updateProgress);
+    }
+  }, []);
+
+  const toggleAudio = (url: string) => {
+    if (audioRef.current && audioState?.url === url) {
+      if (audioState.playing) {
+        audioRef.current.pause();
+        setAudioState((prev) => (prev ? { ...prev, playing: false } : prev));
+        return;
+      }
+      audioRef.current.play();
+      setAudioState((prev) => (prev ? { ...prev, playing: true } : prev));
+      animFrameRef.current = requestAnimationFrame(updateProgress);
+      return;
+    }
+
     if (audioRef.current) {
       audioRef.current.pause();
-      audioRef.current.currentTime = 0;
+      audioRef.current.src = '';
     }
+
     const audio = new Audio(url);
     audioRef.current = audio;
-    audio.play().catch((err) => {
+
+    audio.addEventListener('loadedmetadata', () => {
+      setAudioState({ url, playing: true, currentTime: 0, duration: audio.duration || 0 });
+    });
+
+    audio.addEventListener('ended', () => {
+      setAudioState((prev) => (prev && prev.url === url ? { ...prev, playing: false, currentTime: 0 } : prev));
+      audioRef.current = null;
+    });
+
+    audio.play().then(() => {
+      animFrameRef.current = requestAnimationFrame(updateProgress);
+    }).catch((err) => {
       console.warn('Auto-play blocked or failed:', err);
     });
+  };
+
+  const seekAudio = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!audioRef.current || !audioState) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    audioRef.current.currentTime = ratio * audioRef.current.duration;
+    setAudioState((prev) => (prev ? { ...prev, currentTime: audioRef.current!.currentTime } : prev));
   };
 
   const handleSend = async () => {
@@ -74,7 +145,7 @@ export default function Chat() {
         : undefined;
       appendMessage('model', res.text, audioUrl);
       if (audioUrl) {
-        playAudio(audioUrl);
+        toggleAudio(audioUrl);
       }
     } catch (err: any) {
       setError(err.message || 'Failed to send message');
@@ -113,7 +184,7 @@ export default function Chat() {
               : undefined;
             appendMessage('model', res.text, audioUrl);
             if (audioUrl) {
-              playAudio(audioUrl);
+              toggleAudio(audioUrl);
             }
           } catch (err: any) {
             setError(err.message || 'Failed to process voice');
@@ -170,25 +241,52 @@ export default function Chat() {
             <p>Send a message or record voice to start chatting with the AI agent.</p>
           </div>
         )}
-        {messages.map((m, i) => (
-          <div key={i} className={`message ${m.role}`}>
-            <div className="bubble">
-              {m.content}
+        {messages.map((m, i) => {
+          const isActive = m.audioUrl && audioState?.url === m.audioUrl;
+          const isPlaying = isActive && audioState?.playing;
+          const progress = isActive && audioState?.duration
+            ? (audioState.currentTime / audioState.duration) * 100
+            : 0;
+
+          return (
+            <div key={i} className={`message ${m.role}`}>
+              <div className="bubble">
+                <span className="bubble-text">{m.content}</span>
+              </div>
               {m.role === 'model' && m.audioUrl && (
-                <button
-                  className="audio-play-btn"
-                  onClick={() => playAudio(m.audioUrl!)}
-                  title="Play audio"
-                >
-                  🔊
-                </button>
+                <div className="audio-player">
+                  <button
+                    className={`audio-toggle ${isPlaying ? 'playing' : ''}`}
+                    onClick={() => toggleAudio(m.audioUrl!)}
+                    title={isPlaying ? 'Pause audio' : 'Play audio'}
+                  >
+                    {isPlaying ? (
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                        <rect x="6" y="4" width="4" height="16" rx="1" />
+                        <rect x="14" y="4" width="4" height="16" rx="1" />
+                      </svg>
+                    ) : (
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M8 5v14l11-7z" />
+                      </svg>
+                    )}
+                  </button>
+                  <div className="audio-track" onClick={seekAudio}>
+                    <div className="audio-track-bg">
+                      <div className="audio-track-fill" style={{ width: `${progress}%` }} />
+                    </div>
+                  </div>
+                  <span className="audio-time">
+                    {isActive ? formatTime(audioState.currentTime) : '0:00'}
+                  </span>
+                </div>
               )}
+              <span className="time">
+                {new Date(m.timestamp).toLocaleTimeString()}
+              </span>
             </div>
-            <span className="time">
-              {new Date(m.timestamp).toLocaleTimeString()}
-            </span>
-          </div>
-        ))}
+          );
+        })}
         {loading && (
           <div className="message model">
             <div className="bubble typing">

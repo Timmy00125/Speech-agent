@@ -6,19 +6,21 @@ import { z } from 'zod';
 const IntentSchema = z.object({
   intent: z.enum(['trip_planning', 'general_question', 'productivity', 'local_service', 'other']),
   confidence: z.number().min(0).max(1),
-  extractedParams: z.object({
-    destination: z.string().optional(),
-    origin: z.string().optional(),
-    startDate: z.string().optional(),
-    endDate: z.string().optional(),
-    durationDays: z.number().optional(),
-    travelers: z.number().optional(),
-    budgetLevel: z.enum(['budget', 'mid-range', 'luxury']).optional(),
-    interests: z.array(z.string()).optional(),
-    tripType: z.enum(['solo', 'couple', 'family', 'friends', 'business']).optional(),
-    specialRequests: z.string().optional(),
-    missingInfo: z.array(z.string()).optional(),
-  }).optional(),
+  extractedParams: z
+    .object({
+      destination: z.string().optional(),
+      origin: z.string().optional(),
+      startDate: z.string().optional(),
+      endDate: z.string().optional(),
+      durationDays: z.number().optional(),
+      travelers: z.number().optional(),
+      budgetLevel: z.enum(['budget', 'mid-range', 'luxury']).optional(),
+      interests: z.array(z.string()).optional(),
+      tripType: z.enum(['solo', 'couple', 'family', 'friends', 'business']).optional(),
+      specialRequests: z.string().optional(),
+      missingInfo: z.array(z.string()).optional(),
+    })
+    .optional(),
 });
 
 function buildMissingInfoQuestion(missing: string[], language: string): string {
@@ -47,19 +49,28 @@ function buildMissingInfoQuestion(missing: string[], language: string): string {
   const questions = missing.map((m) => t[m] || t.dates).filter(Boolean);
 
   if (language === 'yo') {
-    return 'Jọ̀wọ́, mo nílò àlàyé díẹ̀ síi láti lè ṣàlàyé ìrìnàjò rẹ dáadáa:\n' + questions.map((q, i) => `${i + 1}. ${q}`).join('\n');
+    return (
+      'Jọ̀wọ́, mo nílò àlàyé díẹ̀ síi láti lè ṣàlàyé ìrìnàjò rẹ dáadáa:\n' +
+      questions.map((q, i) => `${i + 1}. ${q}`).join('\n')
+    );
   }
   if (language === 'ig') {
-    return 'Biko, achọrọ m ụfọdụ ozi ndị ọzọ iji nwee ike ịmepụta atụmatụ ụzọ gị nke ọma:\n' + questions.map((q, i) => `${i + 1}. ${q}`).join('\n');
+    return (
+      'Biko, achọrọ m ụfọdụ ozi ndị ọzọ iji nwee ike ịmepụta atụmatụ ụzọ gị nke ọma:\n' +
+      questions.map((q, i) => `${i + 1}. ${q}`).join('\n')
+    );
   }
-  return 'I need a bit more information to plan your trip perfectly:\n' + questions.map((q, i) => `${i + 1}. ${q}`).join('\n');
+  return (
+    'I need a bit more information to plan your trip perfectly:\n' +
+    questions.map((q, i) => `${i + 1}. ${q}`).join('\n')
+  );
 }
 
 // Simulate the trip planning decision logic
 function simulateTripPlanningFlow(
   userText: string,
   language: string,
-  mockIntent: { intent: string; extractedParams?: any }
+  mockIntent: { intent: string; extractedParams?: any },
 ): { text: string; status: string } {
   if (mockIntent.intent === 'trip_planning' && mockIntent.extractedParams) {
     const params = mockIntent.extractedParams;
@@ -183,7 +194,11 @@ let passed = 0;
 let failed = 0;
 
 for (const test of tests) {
-  const result = simulateTripPlanningFlow(test.input.text, test.input.language, test.input.mockIntent);
+  const result = simulateTripPlanningFlow(
+    test.input.text,
+    test.input.language,
+    test.input.mockIntent,
+  );
   const success = result.status === test.expectedStatus;
 
   if (success) {

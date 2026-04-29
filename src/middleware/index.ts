@@ -6,14 +6,14 @@ import { config } from '../config/index.js';
  */
 export function requestLogger(req: Request, res: Response, next: NextFunction) {
   const start = Date.now();
-  
+
   res.on('finish', () => {
     const duration = Date.now() - start;
     console.log(
-      `[${new Date().toISOString()}] ${req.method} ${req.path} - ${res.statusCode} - ${duration}ms`
+      `[${new Date().toISOString()}] ${req.method} ${req.path} - ${res.statusCode} - ${duration}ms`,
     );
   });
-  
+
   next();
 }
 
@@ -22,7 +22,7 @@ export function requestLogger(req: Request, res: Response, next: NextFunction) {
  */
 export function errorHandler(err: Error, _req: Request, res: Response, _next: NextFunction) {
   console.error('Unhandled error:', err);
-  
+
   if (config.nodeEnv === 'development') {
     res.status(500).json({
       error: 'Internal server error',

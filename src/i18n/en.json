@@ -1,0 +1,23 @@
+{
+  "error.processing": "I apologize, but I encountered an error processing your request. Please try again.",
+  "error.voice_processing": "Sorry, I had trouble processing your voice input. Please try again.",
+  "noCatch": "I didn't catch that. Could you please speak more clearly?",
+  "missingInfo.prompt": "I need a bit more information to plan your trip perfectly:",
+  "missingInfo.destination": "Where would you like to travel to?",
+  "missingInfo.dates": "What dates are you planning to travel? (start and end date)",
+  "missingInfo.travelers": "How many people will be traveling?",
+  "missingInfo.budget": "What is your budget level? (budget, mid-range, or luxury)",
+  "trip.title": "TRIP ITINERARY",
+  "trip.day": "DAY",
+  "trip.activities": "Activities",
+  "trip.meals": "Meals",
+  "trip.budget": "Budget",
+  "trip.tips": "Tips",
+  "trip.highlights": "Highlights",
+  "trip.flights": "Flights",
+  "trip.accommodation": "Accommodation",
+  "trip.totalBudget": "Total Budget",
+  "trip.packing": "Packing List",
+  "trip.customs": "Local Customs",
+  "trip.emergency": "Emergency Contacts"
+}

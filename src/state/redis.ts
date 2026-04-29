@@ -34,7 +34,11 @@ export class RedisStateManager implements IStateManager {
     return JSON.parse(data) as SessionData;
   }
 
-  async setSession(sessionId: string, data: SessionData, ttl: number = this.DEFAULT_TTL): Promise<void> {
+  async setSession(
+    sessionId: string,
+    data: SessionData,
+    ttl: number = this.DEFAULT_TTL,
+  ): Promise<void> {
     const key = `${this.SESSION_PREFIX}${sessionId}`;
     await this.redis.setex(key, ttl, JSON.stringify(data));
   }
@@ -54,7 +58,7 @@ export class RedisStateManager implements IStateManager {
   async setTask(task: Task): Promise<void> {
     const key = `${this.TASK_PREFIX}${task.id}`;
     await this.redis.setex(key, 86400, JSON.stringify(task)); // 24 hour TTL for tasks
-    
+
     // Also add to user's task list
     if (task.userId) {
       const userTasksKey = `${this.USER_TASKS_PREFIX}${task.userId}`;
@@ -66,17 +70,17 @@ export class RedisStateManager implements IStateManager {
   async getUserTasks(userId: string): Promise<Task[]> {
     const userTasksKey = `${this.USER_TASKS_PREFIX}${userId}`;
     const taskIds = await this.redis.smembers(userTasksKey);
-    
+
     if (!taskIds.length) return [];
-    
+
     const pipeline = this.redis.pipeline();
     taskIds.forEach((id: string) => {
       pipeline.get(`${this.TASK_PREFIX}${id}`);
     });
-    
+
     const results = await pipeline.exec();
     const tasks: Task[] = [];
-    
+
     if (results) {
       for (const result of results) {
         if (result[1]) {
@@ -84,7 +88,7 @@ export class RedisStateManager implements IStateManager {
         }
       }
     }
-    
+
     return tasks.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }
 

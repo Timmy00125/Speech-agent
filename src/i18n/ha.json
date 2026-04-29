@@ -1,0 +1,23 @@
+{
+  "error.processing": "Yi hakuri, kuskure ya faru. Da fatan za a sake gwadawa.",
+  "error.voice_processing": "Yi hakuri, kuskure ya faru da muryar ku. Da fatan za a sake gwadawa.",
+  "noCatch": "Ban da sauraro. Da fatan za a sake magana sosai.",
+  "missingInfo.prompt": "Don Allah, ina bukatar ƙarin bayani don tsara tafiyar ku cikakke:",
+  "missingInfo.destination": "Ina kake so in je?",
+  "missingInfo.dates": "Wani lokaci kake so ka tafi? (farkon da karshen)",
+  "missingInfo.travelers": "Mutane nawa ne za su tafi?",
+  "missingInfo.budget": "Wani irin kasafin kudin kake da shi? (mai sauki, tsakiya, ko na girma)",
+  "trip.title": "SHIRIN TAFIYA",
+  "trip.day": "RANA",
+  "trip.activities": "Ayyuka",
+  "trip.meals": "Abinci",
+  "trip.budget": "Kudin",
+  "trip.tips": "Tushen",
+  "trip.highlights": "Muhimman Abubuwa",
+  "trip.flights": "Jiragen Sama",
+  "trip.accommodation": "Mazauni",
+  "trip.totalBudget": "Jimlar Kudin",
+  "trip.packing": "Jerin Kaya",
+  "trip.customs": "Aladun Gargajiya",
+  "trip.emergency": "Lambar Taimako"
+}

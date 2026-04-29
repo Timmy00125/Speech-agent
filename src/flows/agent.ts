@@ -7,6 +7,7 @@ import { RedisStateManager } from '../state/redis.js';
 import { MemoryStateManager } from '../state/memory.js';
 import { IStateManager } from '../types/index.js';
 import { v4 as uuidv4 } from 'uuid';
+import { t } from '../i18n/index.js';
 
 // Initialize providers
 const audioProvider = createAudioProvider();
@@ -26,19 +27,21 @@ try {
 const IntentSchema = z.object({
   intent: z.enum(['trip_planning', 'general_question', 'productivity', 'local_service', 'other']),
   confidence: z.number().min(0).max(1),
-  extractedParams: z.object({
-    destination: z.string().optional(),
-    origin: z.string().optional(),
-    startDate: z.string().optional(),
-    endDate: z.string().optional(),
-    durationDays: z.number().optional(),
-    travelers: z.number().optional(),
-    budgetLevel: z.enum(['budget', 'mid-range', 'luxury']).optional(),
-    interests: z.array(z.string()).optional(),
-    tripType: z.enum(['solo', 'couple', 'family', 'friends', 'business']).optional(),
-    specialRequests: z.string().optional(),
-    missingInfo: z.array(z.string()).optional(),
-  }).optional(),
+  extractedParams: z
+    .object({
+      destination: z.string().optional(),
+      origin: z.string().optional(),
+      startDate: z.string().optional(),
+      endDate: z.string().optional(),
+      durationDays: z.number().optional(),
+      travelers: z.number().optional(),
+      budgetLevel: z.enum(['budget', 'mid-range', 'luxury']).optional(),
+      interests: z.array(z.string()).optional(),
+      tripType: z.enum(['solo', 'couple', 'family', 'friends', 'business']).optional(),
+      specialRequests: z.string().optional(),
+      missingInfo: z.array(z.string()).optional(),
+    })
+    .optional(),
 });
 
 type IntentResult = z.infer<typeof IntentSchema>;
@@ -91,7 +94,7 @@ When summarizing a trip itinerary:
 async function detectIntent(
   text: string,
   history: Array<{ role: string; content: string }>,
-  language: string
+  language: string,
 ): Promise<IntentResult> {
   const historyContext = history
     .slice(-5)
@@ -123,55 +126,12 @@ Rules:
 // ============================================================================
 
 function buildMissingInfoQuestion(missing: string[], language: string): string {
-  const templates: Record<string, Record<string, string>> = {
-    en: {
-      destination: 'Where would you like to travel to?',
-      dates: 'What dates are you planning to travel? (start and end date)',
-      travelers: 'How many people will be traveling?',
-      budget: 'What is your budget level? (budget, mid-range, or luxury)',
-    },
-    yo: {
-      destination: 'Ibo ni o fẹ́ lọ?',
-      dates: 'Àwọn ọjọ́ wo ni o fẹ́ rìn? (ọjọ́ bíbẹ̀rẹ̀ àti ọjọ́ ìparí)',
-      travelers: 'Ìwọ̀n ènìyàn wo ni yóò lọ?',
-      budget: 'Iye owó wo ni o ní? (kíkéré, àárín, tàbí òkè)',
-    },
-    ig: {
-      destination: 'Kedu ebe ị chọrọ ịga?',
-      dates: 'Kedu ụbọchị ị chọrọ ịga? (ụbọchị mbido na ụbọchị njedebe)',
-      travelers: 'Mmadụ ole ka ị na-aga?',
-      budget: 'Kedu ụdị akụ ị nwere? (ntakịrị, etiti, ma ọ bụ elu)',
-    },
-    ha: {
-      destination: 'Ina kake so in je?',
-      dates: 'Wani lokaci kake so ka tafi? (farkon da karshen)',
-      travelers: 'Mutane nawa ne za su tafi?',
-      budget: 'Wani irin kasafin kudin kake da shi? (mai sauki, tsakiya, ko na girma)',
-    },
-    pcm: {
-      destination: 'Which place you wan go?',
-      dates: 'Wetin be the date wey you wan travel? (when you dey start and when you dey come back)',
-      travelers: 'How many people dey travel?',
-      budget: 'How much money you get for the trip? (cheap, middle, or big money)',
-    },
-  };
-
-  const t = templates[language] || templates.en;
-  const questions = missing.map((m) => t[m] || t.dates).filter(Boolean);
-
-  if (language === 'yo') {
-    return 'Jọ̀wọ́, mo nílò àlàyé díẹ̀ síi láti lè ṣàlàyé ìrìnàjò rẹ dáadáa:\n' + questions.map((q, i) => `${i + 1}. ${q}`).join('\n');
-  }
-  if (language === 'ig') {
-    return 'Biko, achọrọ m ụfọdụ ozi ndị ọzọ iji nwee ike ịmepụta atụmatụ ụzọ gị nke ọma:\n' + questions.map((q, i) => `${i + 1}. ${q}`).join('\n');
-  }
-  if (language === 'ha') {
-    return 'Don Allah, ina bukatar ƙarin bayani don tsara tafiyar ku cikakke:\n' + questions.map((q, i) => `${i + 1}. ${q}`).join('\n');
-  }
-  if (language === 'pcm') {
-    return 'Abeg, I need small more info to plan your trip well well:\n' + questions.map((q, i) => `${i + 1}. ${q}`).join('\n');
-  }
-  return 'I need a bit more information to plan your trip perfectly:\n' + questions.map((q, i) => `${i + 1}. ${q}`).join('\n');
+  const questions = missing
+    .map((m) => t(language, `missingInfo.${m}` as any) || t(language, 'missingInfo.dates'))
+    .filter(Boolean);
+  return (
+    t(language, 'missingInfo.prompt') + '\n' + questions.map((q, i) => `${i + 1}. ${q}`).join('\n')
+  );
 }
 
 // ============================================================================
@@ -181,11 +141,12 @@ function buildMissingInfoQuestion(missing: string[], language: string): string {
 async function generateTripSummary(
   itineraryText: string,
   language: string,
-  tripParams: { destination: string; startDate: string; endDate: string }
+  tripParams: { destination: string; startDate: string; endDate: string },
 ): Promise<string> {
-  const langInstruction = language === 'en'
-    ? 'Respond in English.'
-    : `Respond in ${language}. Use proper cultural expressions and tone.`;
+  const langInstruction =
+    language === 'en'
+      ? 'Respond in English.'
+      : `Respond in ${language}. Use proper cultural expressions and tone.`;
 
   const result = await ai.generate({
     system: `${TRIP_PLANNING_PROMPT}\n\n${langInstruction}\nCRITICAL: You MUST respond in ${language} ONLY.`,
@@ -285,15 +246,11 @@ export const executeUserIntent = ai.defineFlow(
           });
 
           // Generate a friendly summary in the user's language
-          responseText = await generateTripSummary(
-            itineraryResult,
-            language,
-            {
-              destination: params.destination!,
-              startDate: params.startDate!,
-              endDate: params.endDate!,
-            }
-          );
+          responseText = await generateTripSummary(itineraryResult, language, {
+            destination: params.destination!,
+            startDate: params.startDate!,
+            endDate: params.endDate!,
+          });
         }
       } else {
         // Step 3: General intent - use normal tool calling flow
@@ -305,17 +262,32 @@ export const executeUserIntent = ai.defineFlow(
 
         responseText = response.text;
 
+        // Store tool calls in conversation history so the agent remembers what tools it used
+        const toolRequests = response.toolRequests;
+        if (toolRequests && toolRequests.length > 0) {
+          for (const tr of toolRequests) {
+            const toolName = tr.toolRequest.name;
+            const toolInput = tr.toolRequest.input ? JSON.stringify(tr.toolRequest.input) : '';
+            session.conversationHistory.push({
+              role: 'tool',
+              content: `[Tool Call] ${toolName}(${toolInput})`,
+              timestamp: new Date().toISOString(),
+            });
+          }
+        }
+
         // Check if awaiting input
-        status = responseText.includes('?') &&
+        status =
+          responseText.includes('?') &&
           (responseText.toLowerCase().includes('could you') ||
-           responseText.toLowerCase().includes('please provide') ||
-           responseText.toLowerCase().includes('i need') ||
-           responseText.toLowerCase().includes('what would you like') ||
-           responseText.toLowerCase().includes('jọ̀wọ́') ||
-           responseText.toLowerCase().includes('biko') ||
-           responseText.toLowerCase().includes('don allah'))
-          ? 'awaiting_input'
-          : 'completed';
+            responseText.toLowerCase().includes('please provide') ||
+            responseText.toLowerCase().includes('i need') ||
+            responseText.toLowerCase().includes('what would you like') ||
+            responseText.toLowerCase().includes('jọ̀wọ́') ||
+            responseText.toLowerCase().includes('biko') ||
+            responseText.toLowerCase().includes('don allah'))
+            ? 'awaiting_input'
+            : 'completed';
       }
 
       // Add model response to history
@@ -337,11 +309,11 @@ export const executeUserIntent = ai.defineFlow(
       console.error('Error in executeUserIntent flow:', error);
 
       const errorMessages: Record<string, string> = {
-        en: 'I apologize, but I encountered an error processing your request. Please try again.',
-        yo: 'Mo tọrọ gbà, àṣìṣe kan wáyé. Jọ̀wọ́ gbìyànjú lẹ́ẹ̀kan sí i.',
-        ig: 'Ndo, mmehie nwere. Biko nwale ọzọ.',
-        ha: 'Yi hakuri, kuskure ya faru. Da fatan za a sake gwadawa.',
-        pcm: 'Sorry o, wahala happen. Abeg try again.',
+        en: t('en', 'error.processing'),
+        yo: t('yo', 'error.processing'),
+        ig: t('ig', 'error.processing'),
+        ha: t('ha', 'error.processing'),
+        pcm: t('pcm', 'error.processing'),
       };
 
       return {
@@ -350,7 +322,7 @@ export const executeUserIntent = ai.defineFlow(
         status: 'error' as const,
       };
     }
-  }
+  },
 );
 
 // ============================================================================
@@ -387,18 +359,15 @@ export const processVoiceInteraction = ai.defineFlow(
       detectedLanguage = detectedLanguage || 'en';
 
       // Step 2: Transcribe audio to text
-      const transcribedText = await audioProvider.transcribe(audioBase64, mimeType, detectedLanguage);
+      const transcribedText = await audioProvider.transcribe(
+        audioBase64,
+        mimeType,
+        detectedLanguage,
+      );
 
       if (!transcribedText.trim()) {
-        const noCatchMessages: Record<string, string> = {
-          en: "I didn't catch that. Could you please speak more clearly?",
-          yo: 'N kò gbọ́ yẹn dáadáa. Jọ̀wọ́ sọ̀rọ̀ díẹ̀ sí i.',
-          ig: 'Enweghị m ike ịnụ ya. Biko kwuo nke ọma.',
-          ha: 'Ban da sauraro. Da fatan za a sake magana sosai.',
-          pcm: 'I no hear am well. Abeg talk am again.',
-        };
         return {
-          text: noCatchMessages[detectedLanguage] || noCatchMessages.en,
+          text: t(detectedLanguage, 'noCatch'),
           sessionId: currentSessionId,
           status: 'awaiting_input' as const,
           mimeType: 'audio/mp3',
@@ -427,13 +396,13 @@ export const processVoiceInteraction = ai.defineFlow(
       console.error('Error in voice interaction:', error);
 
       return {
-        text: 'Sorry, I had trouble processing your voice input. Please try again.',
+        text: t(language || 'en', 'error.voice_processing'),
         sessionId: currentSessionId,
         status: 'error' as const,
         mimeType: 'audio/mp3',
       };
     }
-  }
+  },
 );
 
 // ============================================================================
@@ -443,16 +412,22 @@ export const processVoiceInteraction = ai.defineFlow(
 function buildConversationPrompt(
   history: Array<{ role: 'user' | 'model' | 'tool'; content: string }>,
   currentInput: string,
-  detectedLanguage?: string
+  detectedLanguage?: string,
 ): string {
+  const roleLabels: Record<string, string> = {
+    user: 'User',
+    model: 'Assistant',
+    tool: 'System (tool)',
+  };
   const contextMessages = history
     .slice(-10)
-    .map((msg) => `${msg.role === 'user' ? 'User' : 'Assistant'}: ${msg.content}`)
+    .map((msg) => `${roleLabels[msg.role] || msg.role}: ${msg.content}`)
     .join('\n\n');
 
-  const langInstruction = detectedLanguage && detectedLanguage !== 'en'
-    ? `\n\n[CRITICAL: Respond in ${detectedLanguage} ONLY. Use proper cultural expressions, tone, and terminology for this language. Do NOT use English.]`
-    : '\n\n[CRITICAL: Respond in English ONLY.]';
+  const langInstruction =
+    detectedLanguage && detectedLanguage !== 'en'
+      ? `\n\n[CRITICAL: Respond in ${detectedLanguage} ONLY. Use proper cultural expressions, tone, and terminology for this language. Do NOT use English.]`
+      : '\n\n[CRITICAL: Respond in English ONLY.]';
 
   if (contextMessages) {
     return `Previous conversation:\n${contextMessages}${langInstruction}\n\nUser: ${currentInput}\n\nAssistant:`;

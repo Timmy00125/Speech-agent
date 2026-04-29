@@ -1,0 +1,23 @@
+{
+  "error.processing": "Mo tọrọ gbà, àṣìṣe kan wáyé. Jọ̀wọ́ gbìyànjú lẹ́ẹ̀kan sí i.",
+  "error.voice_processing": "Mo tọrọ gbà, àṣìṣe kan wáyé pẹ̀lú ohùn rẹ. Jọ̀wọ́ gbìyànjú lẹ́ẹ̀kan sí i.",
+  "noCatch": "N kò gbọ́ yẹn dáadáa. Jọ̀wọ́ sọ̀rọ̀ díẹ̀ sí i.",
+  "missingInfo.prompt": "Jọ̀wọ́, mo nílò àlàyé díẹ̀ síi láti lè ṣàlàyé ìrìnàjò rẹ dáadáa:",
+  "missingInfo.destination": "Ibo ni o fẹ́ lọ?",
+  "missingInfo.dates": "Àwọn ọjọ́ wo ni o fẹ́ rìn? (ọjọ́ bíbẹ̀rẹ̀ àti ọjọ́ ìparí)",
+  "missingInfo.travelers": "Ìwọ̀n ènìyàn wo ni yóò lọ?",
+  "missingInfo.budget": "Iye owó wo ni o ní? (kíkéré, àárín, tàbí òkè)",
+  "trip.title": "Ẹ̀rọ Ìrìnàjò",
+  "trip.day": "Ọjọ́",
+  "trip.activities": "Iṣẹ́",
+  "trip.meals": "Oúnjẹ",
+  "trip.budget": "Owó",
+  "trip.tips": "Ìmọ̀ràn",
+  "trip.highlights": "Ohun Pàtàkì",
+  "trip.flights": "Ìfò",
+  "trip.accommodation": "Ibùsọ̀",
+  "trip.totalBudget": "Owó Gbogbo",
+  "trip.packing": "Ohun Tó Yẹ Kí O Mú",
+  "trip.customs": "Àṣà Ibẹ̀",
+  "trip.emergency": "Nọ́mbà Ìrànlọ́wọ́"
+}

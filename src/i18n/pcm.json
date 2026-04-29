@@ -1,0 +1,23 @@
+{
+  "error.processing": "Sorry o, wahala happen. Abeg try again.",
+  "error.voice_processing": "Sorry o, wahala happen with your voice. Abeg try again.",
+  "noCatch": "I no hear am well. Abeg talk am again.",
+  "missingInfo.prompt": "Abeg, I need small more info to plan your trip well well:",
+  "missingInfo.destination": "Which place you wan go?",
+  "missingInfo.dates": "Wetin be the date wey you wan travel? (when you dey start and when you dey come back)",
+  "missingInfo.travelers": "How many people dey travel?",
+  "missingInfo.budget": "How much money you get for the trip? (cheap, middle, or big money)",
+  "trip.title": "TRIP PLAN",
+  "trip.day": "DAY",
+  "trip.activities": "Wetin You Go Do",
+  "trip.meals": "Chop Chop",
+  "trip.budget": "Money Matter",
+  "trip.tips": "Better Advice",
+  "trip.highlights": "Beta Beta Things",
+  "trip.flights": "Plane",
+  "trip.accommodation": "Where You Go Sleep",
+  "trip.totalBudget": "All The Money",
+  "trip.packing": "Wetin You Go Carry",
+  "trip.customs": "How Dem Dey Do For There",
+  "trip.emergency": "Number To Call If Wahala Happen"
+}

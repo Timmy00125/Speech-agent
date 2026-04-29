@@ -11,7 +11,7 @@ const router: Router = express.Router();
  */
 router.get('/', async (req: Request, res: Response) => {
   try {
-    const userId = req.headers['x-user-id'] as string || 'anonymous';
+    const userId = (req.headers['x-user-id'] as string) || 'anonymous';
     const tasks = await stateManager.getUserTasks(userId);
     res.json({ tasks });
   } catch (error) {
@@ -47,7 +47,7 @@ router.get('/:taskId', async (req: Request, res: Response) => {
  */
 router.post('/', async (req: Request, res: Response) => {
   try {
-    const userId = req.headers['x-user-id'] as string || 'anonymous';
+    const userId = (req.headers['x-user-id'] as string) || 'anonymous';
     const { type, description } = req.body;
 
     if (!type || !description) {
@@ -110,7 +110,7 @@ router.delete('/:taskId', async (req: Request, res: Response) => {
     const taskId = req.params.taskId as string;
     // In Redis implementation, we just let it expire or mark as cancelled
     const existingTask = await stateManager.getTask(taskId);
-    
+
     if (!existingTask) {
       res.status(404).json({ error: 'Task not found' });
       return;

@@ -54,7 +54,11 @@ export type Task = z.infer<typeof TaskSchema>;
 export interface IAudioProvider {
   name: string;
   transcribe(audioBase64: string, mimeType: string, language?: string): Promise<string>;
-  synthesize(text: string, language?: string, voiceId?: string): Promise<{ audioBase64: string; mimeType: string }>;
+  synthesize(
+    text: string,
+    language?: string,
+    voiceId?: string,
+  ): Promise<{ audioBase64: string; mimeType: string }>;
   detectLanguage?(audioBase64: string, mimeType: string): Promise<string>;
 }
 
@@ -70,7 +74,11 @@ export interface IStateManager {
 export interface SessionData {
   sessionId: string;
   userId?: string;
-  conversationHistory: Array<{ role: 'user' | 'model' | 'tool'; content: string; timestamp: string }>;
+  conversationHistory: Array<{
+    role: 'user' | 'model' | 'tool';
+    content: string;
+    timestamp: string;
+  }>;
   currentTask?: Task;
   detectedLanguage?: string;
   lastActivity: string;

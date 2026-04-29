@@ -1,0 +1,23 @@
+{
+  "error.processing": "Ndo, mmehie nwere. Biko nwale ọzọ.",
+  "error.voice_processing": "Ndo, mmehie nwere na olu gị. Biko nwale ọzọ.",
+  "noCatch": "Enweghị m ike ịnụ ya. Biko kwuo nke ọma.",
+  "missingInfo.prompt": "Biko, achọrọ m ụfọdụ ozi ndị ọzọ iji nwee ike ịmepụta atụmatụ ụzọ gị nke ọma:",
+  "missingInfo.destination": "Kedu ebe ị chọrọ ịga?",
+  "missingInfo.dates": "Kedu ụbọchị ị chọrọ ịga? (ụbọchị mbido na ụbọchị njedebe)",
+  "missingInfo.travelers": "Mmadụ ole ka ị na-aga?",
+  "missingInfo.budget": "Kedu ụdị akụ ị nwere? (ntakịrị, etiti, ma ọ bụ elu)",
+  "trip.title": "Atụmatụ Ụzọ",
+  "trip.day": "Ụbọchị",
+  "trip.activities": "Ihe Omume",
+  "trip.meals": "Nri",
+  "trip.budget": "Ego",
+  "trip.tips": "Ndụmọdụ",
+  "trip.highlights": "Ihe Dị Mkpa",
+  "trip.flights": "Ugbu Elu",
+  "trip.accommodation": "Ebe Ị Nọ",
+  "trip.totalBudget": "Ego Niile",
+  "trip.packing": "Ihe Ị Kwesịghị ịBubata",
+  "trip.customs": "Omenala ebe Ahụ",
+  "trip.emergency": "Nọmba Ọnwụnwa"
+}

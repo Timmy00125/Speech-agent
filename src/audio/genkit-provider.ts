@@ -5,7 +5,7 @@ import { ai } from '../config/genkit.js';
  * Genkit Audio Provider
  * Uses Gemini's multimodal capabilities for transcription
  * and Google Cloud TTS (via Gemini audio output when available) for synthesis.
- * 
+ *
  * NOTE: This is the interim provider. For high-quality Nigerian language support,
  * switch to the Spitch provider by setting AUDIO_PROVIDER=spitch.
  */
@@ -35,7 +35,11 @@ export class GenkitAudioProvider implements IAudioProvider {
     }
   }
 
-  async synthesize(text: string, language?: string, _voiceId?: string): Promise<{ audioBase64: string; mimeType: string }> {
+  async synthesize(
+    text: string,
+    language?: string,
+    _voiceId?: string,
+  ): Promise<{ audioBase64: string; mimeType: string }> {
     try {
       // Map language codes to full names for better prompting
       const langMap: Record<string, string> = {
@@ -45,7 +49,7 @@ export class GenkitAudioProvider implements IAudioProvider {
         pcm: 'Nigerian Pidgin',
         en: 'English',
       };
-      const langName = language ? (langMap[language.toLowerCase()] || language) : 'English';
+      const langName = language ? langMap[language.toLowerCase()] || language : 'English';
 
       // Use Gemini's audio output capability for TTS
       // Note: This uses the model's built-in audio generation if available,
@@ -53,9 +57,10 @@ export class GenkitAudioProvider implements IAudioProvider {
       const result = await ai.generate({
         prompt: [
           {
-            text: `Read the following text aloud in a natural, conversational tone in ${langName}. ` +
-                  `Pronounce all words correctly in ${langName} including names, places, and cultural terms. ` +
-                  `Speak clearly and warmly as if talking to a friend.`,
+            text:
+              `Read the following text aloud in a natural, conversational tone in ${langName}. ` +
+              `Pronounce all words correctly in ${langName} including names, places, and cultural terms. ` +
+              `Speak clearly and warmly as if talking to a friend.`,
           },
           {
             text: text,

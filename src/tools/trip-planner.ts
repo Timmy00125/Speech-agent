@@ -1,5 +1,6 @@
 import { z } from '../config/genkit.js';
 import { ai } from '../config/genkit.js';
+import { t } from '../i18n/index.js';
 
 // ============================================================================
 // Structured Output Schemas for Trip Planning
@@ -13,7 +14,9 @@ export const DayActivitySchema = z.object({
   location: z.string().describe('Specific location or address'),
   duration: z.string().describe('Estimated duration, e.g., "2 hours"'),
   cost: z.string().describe('Estimated cost in Naira or local currency'),
-  category: z.enum(['sightseeing', 'food', 'transport', 'shopping', 'relaxation', 'culture', 'adventure']).describe('Type of activity'),
+  category: z
+    .enum(['sightseeing', 'food', 'transport', 'shopping', 'relaxation', 'culture', 'adventure'])
+    .describe('Type of activity'),
 });
 
 export const DayPlanSchema = z.object({
@@ -21,11 +24,13 @@ export const DayPlanSchema = z.object({
   date: z.string().describe('Date for this day (YYYY-MM-DD)'),
   theme: z.string().describe('Theme for the day, e.g., "Cultural Exploration"'),
   activities: z.array(DayActivitySchema).describe('List of planned activities for the day'),
-  meals: z.object({
-    breakfast: z.string().describe('Breakfast recommendation'),
-    lunch: z.string().describe('Lunch recommendation'),
-    dinner: z.string().describe('Dinner recommendation'),
-  }).describe('Meal recommendations for the day'),
+  meals: z
+    .object({
+      breakfast: z.string().describe('Breakfast recommendation'),
+      lunch: z.string().describe('Lunch recommendation'),
+      dinner: z.string().describe('Dinner recommendation'),
+    })
+    .describe('Meal recommendations for the day'),
   accommodation: z.string().optional().describe('Hotel or lodging for the night'),
   dailyBudget: z.string().describe('Estimated total budget for this day'),
   transport: z.string().describe('Recommended transport for the day'),
@@ -36,41 +41,51 @@ export const TripItinerarySchema = z.object({
   tripTitle: z.string().describe('Catchy title for the trip'),
   destination: z.string().describe('Main destination'),
   duration: z.string().describe('Trip duration, e.g., "5 days, 4 nights"'),
-  travelDates: z.object({
-    start: z.string().describe('Start date (YYYY-MM-DD)'),
-    end: z.string().describe('End date (YYYY-MM-DD)'),
-  }).describe('Travel date range'),
+  travelDates: z
+    .object({
+      start: z.string().describe('Start date (YYYY-MM-DD)'),
+      end: z.string().describe('End date (YYYY-MM-DD)'),
+    })
+    .describe('Travel date range'),
   summary: z.string().describe('Brief overview of the trip'),
   highlights: z.array(z.string()).describe('Top highlights and must-see items'),
   dailyPlans: z.array(DayPlanSchema).describe('Day-by-day itinerary'),
-  flights: z.object({
-    outbound: z.string().describe('Outbound flight details'),
-    return: z.string().optional().describe('Return flight details'),
-    estimatedCost: z.string().describe('Estimated flight cost'),
-    airlines: z.array(z.string()).describe('Recommended airlines'),
-  }).describe('Flight information'),
-  accommodation: z.object({
-    recommended: z.string().describe('Recommended hotel/lodging'),
-    alternatives: z.array(z.string()).describe('Alternative accommodations'),
-    estimatedCostPerNight: z.string().describe('Cost per night'),
-  }).describe('Accommodation details'),
-  totalEstimatedBudget: z.object({
-    flights: z.string(),
-    accommodation: z.string(),
-    food: z.string(),
-    activities: z.string(),
-    transport: z.string(),
-    miscellaneous: z.string(),
-    total: z.string(),
-  }).describe('Complete budget breakdown'),
+  flights: z
+    .object({
+      outbound: z.string().describe('Outbound flight details'),
+      return: z.string().optional().describe('Return flight details'),
+      estimatedCost: z.string().describe('Estimated flight cost'),
+      airlines: z.array(z.string()).describe('Recommended airlines'),
+    })
+    .describe('Flight information'),
+  accommodation: z
+    .object({
+      recommended: z.string().describe('Recommended hotel/lodging'),
+      alternatives: z.array(z.string()).describe('Alternative accommodations'),
+      estimatedCostPerNight: z.string().describe('Cost per night'),
+    })
+    .describe('Accommodation details'),
+  totalEstimatedBudget: z
+    .object({
+      flights: z.string(),
+      accommodation: z.string(),
+      food: z.string(),
+      activities: z.string(),
+      transport: z.string(),
+      miscellaneous: z.string(),
+      total: z.string(),
+    })
+    .describe('Complete budget breakdown'),
   packingList: z.array(z.string()).describe('Recommended items to pack'),
   localCustoms: z.array(z.string()).describe('Important local customs and etiquette'),
-  emergencyContacts: z.object({
-    localPolice: z.string(),
-    touristHelpline: z.string(),
-    medicalEmergency: z.string(),
-    embassy: z.string().optional(),
-  }).describe('Emergency contact numbers'),
+  emergencyContacts: z
+    .object({
+      localPolice: z.string(),
+      touristHelpline: z.string(),
+      medicalEmergency: z.string(),
+      embassy: z.string().optional(),
+    })
+    .describe('Emergency contact numbers'),
   languages: z.array(z.string()).describe('Languages spoken at destination'),
   currency: z.string().describe('Local currency information'),
   weather: z.string().describe('Expected weather and what to expect'),
@@ -87,22 +102,48 @@ export type DayPlan = z.infer<typeof DayPlanSchema>;
 export const planTrip = ai.defineTool(
   {
     name: 'planTrip',
-    description: 'Create a comprehensive, day-by-day trip itinerary with flights, hotels, activities, meals, budget, packing list, and local tips. Uses AI to generate a rich, structured travel plan. Supports destinations worldwide with special knowledge of Nigerian and African locations.',
+    description:
+      'Create a comprehensive, day-by-day trip itinerary with flights, hotels, activities, meals, budget, packing list, and local tips. Uses AI to generate a rich, structured travel plan. Supports destinations worldwide with special knowledge of Nigerian and African locations.',
     inputSchema: z.object({
       destination: z.string().describe('Primary destination city or country'),
       origin: z.string().optional().describe('Departure city (default: Lagos, Nigeria)'),
       startDate: z.string().describe('Trip start date in YYYY-MM-DD format'),
       endDate: z.string().describe('Trip end date in YYYY-MM-DD format'),
       travelers: z.number().default(1).describe('Number of travelers'),
-      budgetLevel: z.enum(['budget', 'mid-range', 'luxury']).default('mid-range').describe('Budget preference'),
-      interests: z.array(z.string()).default([]).describe('Traveler interests: e.g., ["culture", "food", "adventure", "relaxation", "history", "nature", "shopping", "nightlife"]'),
-      tripType: z.enum(['solo', 'couple', 'family', 'friends', 'business']).default('solo').describe('Type of trip'),
+      budgetLevel: z
+        .enum(['budget', 'mid-range', 'luxury'])
+        .default('mid-range')
+        .describe('Budget preference'),
+      interests: z
+        .array(z.string())
+        .default([])
+        .describe(
+          'Traveler interests: e.g., ["culture", "food", "adventure", "relaxation", "history", "nature", "shopping", "nightlife"]',
+        ),
+      tripType: z
+        .enum(['solo', 'couple', 'family', 'friends', 'business'])
+        .default('solo')
+        .describe('Type of trip'),
       specialRequests: z.string().optional().describe('Any special requirements or requests'),
-      language: z.string().default('en').describe('Language for the itinerary content (en, yo, ig, ha, pcm)'),
+      language: z
+        .string()
+        .default('en')
+        .describe('Language for the itinerary content (en, yo, ig, ha, pcm)'),
     }),
     outputSchema: z.string(),
   },
-  async ({ destination, origin, startDate, endDate, travelers, budgetLevel, interests, tripType, specialRequests, language }) => {
+  async ({
+    destination,
+    origin,
+    startDate,
+    endDate,
+    travelers,
+    budgetLevel,
+    interests,
+    tripType,
+    specialRequests,
+    language,
+  }) => {
     try {
       // Use Genkit's structured generation to create a rich itinerary
       const result = await ai.generate({
@@ -149,7 +190,7 @@ Generate a complete, structured itinerary with all details.`,
       console.error('Trip planning error:', error);
       return `I apologize, but I encountered an error while planning your trip to ${destination}. Please try again with different dates or destination.`;
     }
-  }
+  },
 );
 
 // ============================================================================
@@ -162,7 +203,9 @@ export const getAttractions = ai.defineTool(
     description: 'Get top attractions and points of interest for a destination.',
     inputSchema: z.object({
       destination: z.string().describe('City or location name'),
-      category: z.enum(['all', 'culture', 'nature', 'food', 'adventure', 'shopping', 'nightlife']).default('all'),
+      category: z
+        .enum(['all', 'culture', 'nature', 'food', 'adventure', 'shopping', 'nightlife'])
+        .default('all'),
       limit: z.number().default(10).describe('Number of attractions to return'),
     }),
     outputSchema: z.string(),
@@ -174,7 +217,7 @@ export const getAttractions = ai.defineTool(
       Format as a numbered list.`,
     });
     return result.text;
-  }
+  },
 );
 
 export const getLocalTransport = ai.defineTool(
@@ -200,7 +243,7 @@ export const getLocalTransport = ai.defineTool(
 6. Safety tips for transport in ${destination}`,
     });
     return result.text;
-  }
+  },
 );
 
 export const estimateBudget = ai.defineTool(
@@ -234,7 +277,7 @@ Break down costs by:
 Provide realistic estimates in Nigerian Naira (₦) with USD equivalents. Include money-saving tips.`,
     });
     return result.text;
-  }
+  },
 );
 
 // ============================================================================
@@ -242,86 +285,21 @@ Provide realistic estimates in Nigerian Naira (₦) with USD equivalents. Includ
 // ============================================================================
 
 function formatItineraryToText(itinerary: TripItinerary, language: string): string {
-  // Language-specific headers
-  const headers: Record<string, { title: string; day: string; activities: string; meals: string; budget: string; tips: string; highlights: string; flights: string; accommodation: string; totalBudget: string; packing: string; customs: string; emergency: string }> = {
-    yo: {
-      title: 'Ẹ̀rọ Ìrìnàjò',
-      day: 'Ọjọ́',
-      activities: 'Iṣẹ́',
-      meals: 'Oúnjẹ',
-      budget: 'Owó',
-      tips: 'Ìmọ̀ràn',
-      highlights: 'Ohun Pàtàkì',
-      flights: 'Ìfò',
-      accommodation: 'Ibùsọ̀',
-      totalBudget: 'Owó Gbogbo',
-      packing: 'Ohun Tó Yẹ Kí O Mú',
-      customs: 'Àṣà Ibẹ̀',
-      emergency: 'Nọ́mbà Ìrànlọ́wọ́',
-    },
-    ig: {
-      title: 'Atụmatụ Ụzọ',
-      day: 'Ụbọchị',
-      activities: 'Ihe Omume',
-      meals: 'Nri',
-      budget: 'Ego',
-      tips: 'Ndụmọdụ',
-      highlights: 'Ihe Dị Mkpa',
-      flights: 'Ugbu Elu',
-      accommodation: 'Ebe Ị Nọ',
-      totalBudget: 'Ego Niile',
-      packing: 'Ihe Ị Kwesịghị ịBubata',
-      customs: 'Omenala ebe Ahụ',
-      emergency: 'Nọmba Ọnwụnwa',
-    },
-    en: {
-      title: 'TRIP ITINERARY',
-      day: 'DAY',
-      activities: 'Activities',
-      meals: 'Meals',
-      budget: 'Budget',
-      tips: 'Tips',
-      highlights: 'Highlights',
-      flights: 'Flights',
-      accommodation: 'Accommodation',
-      totalBudget: 'Total Budget',
-      packing: 'Packing List',
-      customs: 'Local Customs',
-      emergency: 'Emergency Contacts',
-    },
-    ha: {
-      title: 'SHIRIN TAFIYA',
-      day: 'RANA',
-      activities: 'Ayyuka',
-      meals: 'Abinci',
-      budget: 'Kudin',
-      tips: 'Tushen',
-      highlights: 'Muhimman Abubuwa',
-      flights: 'Jiragen Sama',
-      accommodation: 'Mazauni',
-      totalBudget: 'Jimlar Kudin',
-      packing: 'Jerin Kaya',
-      customs: 'Aladun Gargajiya',
-      emergency: 'Lambar Taimako',
-    },
-    pcm: {
-      title: 'TRIP PLAN',
-      day: 'DAY',
-      activities: 'Wetin You Go Do',
-      meals: 'Chop Chop',
-      budget: 'Money Matter',
-      tips: 'Better Advice',
-      highlights: 'Beta Beta Things',
-      flights: 'Plane',
-      accommodation: 'Where You Go Sleep',
-      totalBudget: 'All The Money',
-      packing: 'Wetin You Go Carry',
-      customs: 'How Dem Dey Do For There',
-      emergency: 'Number To Call If Wahala Happen',
-    },
+  const h = {
+    title: t(language, 'trip.title'),
+    day: t(language, 'trip.day'),
+    activities: t(language, 'trip.activities'),
+    meals: t(language, 'trip.meals'),
+    budget: t(language, 'trip.budget'),
+    tips: t(language, 'trip.tips'),
+    highlights: t(language, 'trip.highlights'),
+    flights: t(language, 'trip.flights'),
+    accommodation: t(language, 'trip.accommodation'),
+    totalBudget: t(language, 'trip.totalBudget'),
+    packing: t(language, 'trip.packing'),
+    customs: t(language, 'trip.customs'),
+    emergency: t(language, 'trip.emergency'),
   };
-
-  const h = headers[language] || headers.en;
 
   let text = `✈️ ${h.title}: ${itinerary.tripTitle}\n`;
   text += `📍 ${itinerary.destination} | ${itinerary.duration}\n`;

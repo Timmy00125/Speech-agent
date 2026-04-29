@@ -49,6 +49,17 @@ export class SpitchAudioProvider implements IAudioProvider {
   }
 
   /**
+   * Map unsupported language codes to Spitch-supported ones.
+   * 'pcm' (Nigerian Pidgin) falls back to 'en' since the API rejects it.
+   */
+  private normalizeLanguage(language?: string): 'yo' | 'en' | 'ha' | 'ig' | 'am' {
+    const code = (language || 'en').toLowerCase();
+    if (code === 'pcm') return 'en';
+    if (['yo', 'en', 'ha', 'ig', 'am'].includes(code)) return code as 'yo' | 'en' | 'ha' | 'ig' | 'am';
+    return 'en';
+  }
+
+  /**
    * Select a default voice for the given language.
    */
   private resolveVoice(language?: string, voiceId?: string): string {
@@ -115,7 +126,7 @@ export class SpitchAudioProvider implements IAudioProvider {
     try {
       const voice = this.resolveVoice(language, voiceId);
       const format = 'mp3';
-      const lang = (language || 'en').toLowerCase() as 'yo' | 'en' | 'ha' | 'ig' | 'am' | 'pcm';
+      const lang = this.normalizeLanguage(language);
 
       const response = await this.withRetry(
         () =>
@@ -151,7 +162,7 @@ export class SpitchAudioProvider implements IAudioProvider {
    * - All other languages: omits model param, letting Spitch auto-select
    */
   async transcribe(audioBase64: string, mimeType: string, language?: string): Promise<string> {
-    const lang = (language || 'en').toLowerCase() as 'yo' | 'en' | 'ha' | 'ig' | 'am' | 'pcm';
+    const lang = this.normalizeLanguage(language);
 
     try {
       const buffer = Buffer.from(audioBase64, 'base64');
